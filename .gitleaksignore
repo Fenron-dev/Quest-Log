@@ -1,0 +1,6 @@
+# Geprüfte Fehlalarme. Ein Eintrag pro Fund: <commit>:<datei>:<regel>:<zeile>
+# Nur aufnehmen, wenn sicher ist, dass kein Geheimnis vorliegt.
+
+# Zeichenvorrat für generierte Passwörter (kein Geheimnis). Die Konstante
+# heißt inzwischen readableAlphabet und löst die Regel nicht mehr aus.
+9dcd97848c4596a9cc46cc7c67c6089ee7e90541:server/internal/auth/password.go:generic-api-key:107

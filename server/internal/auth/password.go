@@ -103,8 +103,8 @@ func equalizeTiming(password string) {
 	}
 }
 
-// passwordAlphabet leaves out characters that are easy to confuse.
-const passwordAlphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+// readableAlphabet leaves out characters that are easy to confuse.
+const readableAlphabet = "abcdefghjkmnpqrstuvwxyz23456789"
 
 // GeneratePassword returns a random password of four groups of five
 // characters (about 99 bits).
@@ -116,13 +116,13 @@ func GeneratePassword() (string, error) {
 			return "", err
 		}
 		// Rejection sampling keeps every character equally likely.
-		if int(buf[0]) >= 256-256%len(passwordAlphabet) {
+		if int(buf[0]) >= 256-256%len(readableAlphabet) {
 			continue
 		}
 		if i > 0 && i%5 == 0 {
 			b.WriteByte('-')
 		}
-		b.WriteByte(passwordAlphabet[int(buf[0])%len(passwordAlphabet)])
+		b.WriteByte(readableAlphabet[int(buf[0])%len(readableAlphabet)])
 		i++
 	}
 	return b.String(), nil
