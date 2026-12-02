@@ -4,10 +4,17 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Voice notes; requested only when the first recording starts. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Sign-in and ITFlow through the user's own Quest-Log server. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No Android backup or device transfer: the data holds customer
+         details (use the app's encrypted backup instead), and the sign-in
+         stays tied to this device's keystore. -->
     <application
         android:label="quest_log"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
