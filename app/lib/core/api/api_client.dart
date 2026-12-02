@@ -247,6 +247,9 @@ class ApiClient {
 
   /// Ends the session on the server (if it answers) and on this device.
   Future<void> signOut() async {
+    // The caller knows the session ends; no separate notice.
+    final notify = onSignedOut;
+    onSignedOut = null;
     try {
       final server = await _currentServer();
       final token = await _validAccessToken();
@@ -257,6 +260,8 @@ class ApiClient {
       );
     } catch (_) {
       // Signing out on this device must work without the server.
+    } finally {
+      onSignedOut = notify;
     }
     await _forgetSession(notify: false);
   }
@@ -280,7 +285,7 @@ class ApiClient {
     );
     if (res.status == HttpStatus.unauthorized) {
       await _refresh(failedToken: token);
-      token = _access!;
+      token = _access ?? (throw const ApiException(ApiException.signedOut));
       res = await transport.send(
         method,
         url,
@@ -313,7 +318,7 @@ class ApiClient {
       return access;
     }
     await _refresh(failedToken: access);
-    return _access!;
+    return _access ?? (throw const ApiException(ApiException.signedOut));
   }
 
   /// Gets a new token pair unless another call already did since

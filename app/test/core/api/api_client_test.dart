@@ -208,6 +208,21 @@ void main() {
       expect((await client.account()).signedIn, isFalse);
     });
 
+    test('sign-out after the server ended the session stays quiet', () async {
+      var signedOut = 0;
+      client.onSignedOut = () => signedOut++;
+      await client.signIn(_server, 'techniker', 'richtig');
+      server
+        ..expireAccess()
+        ..refresh = null;
+      now = now.add(const Duration(hours: 1));
+
+      await client.signOut();
+      expect(signedOut, 0);
+      expect(client.onSignedOut, isNotNull);
+      expect((await client.account()).signedIn, isFalse);
+    });
+
     test('requests without a sign-in fail with signed_out', () async {
       await expectLater(
         client.request('GET', '/api/v1/me'),
