@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "dev.fenron.quest_log"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 needs compileSdk 37 (higher than Flutter's
+    // default). Only the compile SDK changes; targetSdk stays at Flutter's value.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
