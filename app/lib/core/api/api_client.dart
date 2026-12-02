@@ -174,16 +174,17 @@ const _refreshKey = 'server_refresh_token';
 /// run in parallel.
 class ApiClient {
   ApiClient({
-    required SecretStore store,
-    required HttpTransport transport,
+    required this.store,
+    required this.transport,
     this.device = 'Quest-Log',
     DateTime Function()? now,
-  }) : _store = store,
-       _transport = transport,
-       _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now;
 
-  final SecretStore _store;
-  final HttpTransport _transport;
+  /// Where the sign-in is kept.
+  final SecretStore store;
+
+  /// How requests reach the server.
+  final HttpTransport transport;
   final DateTime Function() _now;
 
   /// Sent at sign-in to name the session.
@@ -199,7 +200,7 @@ class ApiClient {
 
   Future<String?> _read(String key) async {
     try {
-      return await _store.read(key);
+      return await store.read(key);
     } catch (_) {
       return null;
     }
@@ -221,7 +222,7 @@ class ApiClient {
   /// Signs in and stores the session. Throws [ApiException], e.g. with
   /// `invalid_credentials` or `rate_limited`.
   Future<void> signIn(Uri server, String username, String password) async {
-    final res = await _transport.send(
+    final res = await transport.send(
       'POST',
       _url(server, '/api/v1/auth/login'),
       headers: _headers(null),
@@ -233,9 +234,9 @@ class ApiClient {
     );
     final tokens = _parseTokens(res);
     try {
-      await _store.write(_serverKey, server.toString());
-      await _store.write(_userKey, username);
-      await _store.write(_refreshKey, tokens.refresh);
+      await store.write(_serverKey, server.toString());
+      await store.write(_userKey, username);
+      await store.write(_refreshKey, tokens.refresh);
     } catch (_) {
       throw const ApiException(ApiException.storage);
     }
@@ -249,7 +250,7 @@ class ApiClient {
     try {
       final server = await _currentServer();
       final token = await _validAccessToken();
-      await _transport.send(
+      await transport.send(
         'POST',
         _url(server, '/api/v1/auth/logout'),
         headers: _headers(token),
@@ -271,7 +272,7 @@ class ApiClient {
     final url = _url(server, path, query);
     final payload = body == null ? null : jsonEncode(body);
     var token = await _validAccessToken();
-    var res = await _transport.send(
+    var res = await transport.send(
       method,
       url,
       headers: _headers(token),
@@ -280,7 +281,7 @@ class ApiClient {
     if (res.status == HttpStatus.unauthorized) {
       await _refresh(failedToken: token);
       token = _access!;
-      res = await _transport.send(
+      res = await transport.send(
         method,
         url,
         headers: _headers(token),
@@ -335,7 +336,7 @@ class ApiClient {
       await _forgetSession();
       throw const ApiException(ApiException.signedOut);
     }
-    final res = await _transport.send(
+    final res = await transport.send(
       'POST',
       _url(server, '/api/v1/auth/refresh'),
       headers: _headers(null),
@@ -347,7 +348,7 @@ class ApiClient {
     }
     final tokens = _parseTokens(res);
     try {
-      await _store.write(_refreshKey, tokens.refresh);
+      await store.write(_refreshKey, tokens.refresh);
     } catch (_) {
       throw const ApiException(ApiException.storage);
     }
@@ -359,7 +360,7 @@ class ApiClient {
     _access = null;
     _accessExpires = null;
     try {
-      await _store.write(_refreshKey, null);
+      await store.write(_refreshKey, null);
     } catch (_) {
       // Nothing more to do; the token is useless to the server now anyway.
     }

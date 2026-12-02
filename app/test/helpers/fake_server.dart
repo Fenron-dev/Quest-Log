@@ -84,7 +84,7 @@ class FakeServer implements HttpTransport {
       HttpResult(status, jsonEncode(body));
 
   HttpResult _error(int status, String code, [String? message]) =>
-      _json(status, {'error': code, if (message != null) 'message': message});
+      _json(status, {'error': code, 'message': ?message});
 
   HttpResult _tokens() {
     _counter++;
@@ -155,9 +155,8 @@ class FakeServer implements HttpTransport {
         syncStarted = true;
         return _json(202, {'started': started});
     }
-    final booking = RegExp(
-      r'^POST /api/v1/itflow/tickets/(\d+)/time$',
-    ).firstMatch(route);
+    final booking = RegExp(r'^POST /api/v1/itflow/tickets/(\d+)/time$')
+        .firstMatch(route);
     if (booking != null) {
       bookings.add({'ticket_id': int.parse(booking.group(1)!), ...json});
       final error = bookingError;

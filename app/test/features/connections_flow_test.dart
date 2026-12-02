@@ -32,6 +32,12 @@ void main() {
     await settleAsync(tester);
   }
 
+  /// Waits until a snack bar is gone so it can't cover a tap target.
+  Future<void> dismissSnack(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  }
+
   Finder inDialog(Finder finder) =>
       find.descendant(of: find.byType(AlertDialog), matching: finder);
 
@@ -68,6 +74,7 @@ void main() {
     );
     await tester.tap(inDialog(find.widgetWithText(FilledButton, 'Anmelden')));
     await settleAsync(tester);
+    await dismissSnack(tester);
   }
 
   testWidgets('sign in, see ITFlow, book time on a ticket, sign out', (
@@ -92,6 +99,7 @@ void main() {
     await tester.tap(find.byTooltip('Jetzt abgleichen'));
     await settleAsync(tester);
     expect(server.requests, contains('POST /api/v1/itflow/sync'));
+    await dismissSnack(tester);
 
     await tester.tap(find.text('ITFlow-Tickets'));
     await settleAsync(tester);
@@ -131,8 +139,9 @@ void main() {
     expect(server.bookings.single['ticket_id'], 10);
     expect(server.bookings.single['minutes'], 20);
     expect(server.bookings.single['note'], 'Toner getauscht');
+    await dismissSnack(tester);
 
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await settleAsync(tester);
     final refreshToken = server.refresh;
     await tester.ensureVisible(find.widgetWithText(TextButton, 'Abmelden'));
