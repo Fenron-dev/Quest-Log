@@ -8,6 +8,7 @@ import '../../core/database/app_database.dart';
 import '../../core/ui/date_field.dart';
 import '../../core/ui/empty_state.dart';
 import '../customers/data/customers_repository.dart';
+import '../itflow/itflow_links.dart';
 import '../projects/data/projects_repository.dart';
 import 'data/tasks_repository.dart';
 
@@ -35,6 +36,7 @@ class _TaskEditScreenState extends ConsumerState<TaskEditScreen> {
   DateTime? _due;
   DateTime? _followUp;
   TaskSource? _source;
+  int? _ticketId;
   bool _loading = true;
 
   @override
@@ -60,6 +62,7 @@ class _TaskEditScreenState extends ConsumerState<TaskEditScreen> {
       _due = t.due;
       _followUp = t.followUpDate;
       _source = t.source;
+      _ticketId = t.itflowTicketId;
     }
     setState(() => _loading = false);
   }
@@ -92,6 +95,7 @@ class _TaskEditScreenState extends ConsumerState<TaskEditScreen> {
               due: Value(_due),
               estimateMin: Value(int.tryParse(_estimate.text.trim())),
               source: Value(_source),
+              itflowTicketId: Value(_ticketId),
               tags: Value(encodeTags(_tags.text.split(','))),
               waitingFor: waiting
                   ? Value(_waitingFor.text.trim())
@@ -250,6 +254,15 @@ class _TaskEditScreenState extends ConsumerState<TaskEditScreen> {
                       onChanged: (v) => setState(() => _milestoneId = v),
                     ),
                   ],
+                  const SizedBox(height: 16),
+                  ItflowTicketField(
+                    value: _ticketId,
+                    clientId: customers
+                        .where((c) => c.id == _customerId)
+                        .firstOrNull
+                        ?.itflowClientId,
+                    onChanged: (v) => setState(() => _ticketId = v),
+                  ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
