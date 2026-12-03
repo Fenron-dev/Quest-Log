@@ -11,6 +11,7 @@ import '../../core/theme/theme_settings.dart';
 import '../templates/templates_screen.dart';
 import '../reminders/reminder_settings_section.dart';
 import '../backup/data_section.dart';
+import '../connections/connections_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -99,6 +100,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
           const DataSection(),
+          const SizedBox(height: 20),
+          const ConnectionsSection(),
           const SizedBox(height: 20),
           Text('Beispieldaten', style: textTheme.titleMedium),
           const SizedBox(height: 8),

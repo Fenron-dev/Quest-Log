@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quest_log/app.dart';
+import 'package:quest_log/core/api/api_client.dart';
+import 'package:quest_log/core/api/secret_store.dart';
 import 'package:quest_log/core/database/app_database.dart';
 import 'package:quest_log/core/database/database_provider.dart';
 import 'package:quest_log/features/notes/media/media_capture.dart';
@@ -13,6 +15,7 @@ import 'package:quest_log/features/time/data/time_repository.dart';
 
 import 'fake_media.dart';
 import 'fake_notifications.dart';
+import 'fake_server.dart';
 
 /// Pumps the full app on [db] with a phone-sized viewport.
 Future<void> pumpTestApp(
@@ -23,6 +26,8 @@ Future<void> pumpTestApp(
   FakeNotificationService? notifications,
   MediaStore? media,
   MediaCapture? capture,
+  SecretStore? secrets,
+  HttpTransport? transport,
   List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -42,6 +47,9 @@ Future<void> pumpTestApp(
         if (now != null) reminderClockProvider.overrideWithValue(() => now),
         mediaStoreProvider.overrideWithValue(media ?? tempMediaStore()),
         mediaCaptureProvider.overrideWithValue(capture ?? FakeMediaCapture()),
+        // Never the platform's secure storage or the network in tests.
+        secretStoreProvider.overrideWithValue(secrets ?? MemorySecretStore()),
+        httpTransportProvider.overrideWithValue(transport ?? FakeServer()),
         ...overrides,
       ],
       child: const QuestLogApp(),
