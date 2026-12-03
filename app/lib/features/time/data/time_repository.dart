@@ -189,6 +189,20 @@ class TimeRepository {
     return (await q.get()).map(_toEntryView).toList();
   }
 
+  /// Finished, billable entries with an ITFlow ticket (their own or their
+  /// task's) that are not booked there yet, oldest first.
+  Future<List<EntryView>> unbookedTicketEntries() async {
+    final e = _db.timeEntries;
+    final q = _entryQuery()
+      ..where(
+        e.end.isNotNull() &
+            e.billable.equals(true) &
+            e.syncedToItflow.equals(false) &
+            (e.ticketId.isNotNull() | _db.tasks.itflowTicketId.isNotNull()),
+      );
+    return (await q.get()).map(_toEntryView).toList();
+  }
+
   Stream<List<EntryView>> watchTaskEntries(String taskId) {
     final q = _entryQuery()..where(_db.timeEntries.taskId.equals(taskId));
     return q.watch().map((rows) => rows.map(_toEntryView).toList());

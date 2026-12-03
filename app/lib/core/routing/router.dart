@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/customers/customer_detail_screen.dart';
 import '../../features/customers/customer_edit_screen.dart';
 import '../../features/customers/customers_screen.dart';
+import '../../features/itflow/itflow_bookings_screen.dart';
 import '../../features/itflow/itflow_tickets_screen.dart';
 import '../../features/my_day/my_day_screen.dart';
 import '../../features/now/now_screen.dart';
@@ -175,6 +176,10 @@ GoRouter createRouter({String initialLocation = AppRoutes.now}) {
       GoRoute(
         path: itflowTicketsRoute,
         builder: (context, state) => const ItflowTicketsScreen(),
+      ),
+      GoRoute(
+        path: itflowBookingsRoute,
+        builder: (context, state) => const ItflowBookingsScreen(),
       ),
     ],
   );

@@ -35,7 +35,16 @@ class FakeServer implements HttpTransport {
 
   /// When set, time bookings fail with this error code.
   String? bookingError;
+
+  /// Every booking request, also repeated ones.
   final bookings = <Map<String, Object?>>[];
+
+  /// When set, the next booking is stored but its answer gets lost, as
+  /// with a dropped connection.
+  bool loseNextAnswer = false;
+
+  /// Reply ID per booking ID of the bookings that went through.
+  final booked = <String, int>{};
 
   String? access;
   String? refresh;
@@ -167,7 +176,18 @@ class FakeServer implements HttpTransport {
           error == 'itflow_rejected' ? 'Ticket is closed' : null,
         );
       }
-      return _json(201, {'reply_id': 500 + bookings.length, 'replayed': false});
+      final id = '${json['booking_id']}';
+      final earlier = booked[id];
+      if (earlier != null) {
+        return _json(200, {'reply_id': earlier, 'replayed': true});
+      }
+      final replyId = 500 + bookings.length;
+      booked[id] = replyId;
+      if (loseNextAnswer) {
+        loseNextAnswer = false;
+        throw const ApiException(ApiException.network);
+      }
+      return _json(201, {'reply_id': replyId, 'replayed': false});
     }
     return _error(404, 'not_found');
   }

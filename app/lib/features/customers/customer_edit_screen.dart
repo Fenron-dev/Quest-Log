@@ -9,6 +9,7 @@ import '../../core/routing/router.dart';
 import '../../core/ui/color_palette.dart';
 import '../../core/ui/color_picker.dart';
 import '../../core/ui/empty_state.dart';
+import '../itflow/itflow_links.dart';
 import 'data/customers_repository.dart';
 
 class CustomerEditScreen extends ConsumerStatefulWidget {
@@ -29,6 +30,7 @@ class _CustomerEditScreenState extends ConsumerState<CustomerEditScreen> {
   final _notes = TextEditingController();
   int? _color = ColorPalette.colors.first.value;
   bool _favorite = false;
+  int? _itflowClientId;
   bool _loading = false;
 
   bool get _isNew => widget.customerId == null;
@@ -52,6 +54,7 @@ class _CustomerEditScreenState extends ConsumerState<CustomerEditScreen> {
       _notes.text = c.notes ?? '';
       _color = c.color;
       _favorite = c.isFavorite;
+      _itflowClientId = c.itflowClientId;
     }
     setState(() => _loading = false);
   }
@@ -77,6 +80,7 @@ class _CustomerEditScreenState extends ConsumerState<CustomerEditScreen> {
       contingentAePerMonth: Value(int.tryParse(_contingent.text.trim())),
       color: Value(_color),
       isFavorite: Value(_favorite),
+      itflowClientId: Value(_itflowClientId),
     );
     final id = await ref.read(customersRepositoryProvider).saveCustomer(entry);
     if (!mounted) return;
@@ -155,6 +159,11 @@ class _CustomerEditScreenState extends ConsumerState<CustomerEditScreen> {
                       labelText: 'Kontingent (AE pro Monat)',
                       border: OutlineInputBorder(),
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  ItflowClientField(
+                    value: _itflowClientId,
+                    onChanged: (v) => setState(() => _itflowClientId = v),
                   ),
                   const SizedBox(height: 8),
                   SwitchListTile(
