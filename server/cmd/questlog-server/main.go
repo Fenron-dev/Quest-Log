@@ -30,6 +30,8 @@ import (
 	"github.com/Fenron-dev/Quest-Log/server/internal/auth"
 	"github.com/Fenron-dev/Quest-Log/server/internal/config"
 	"github.com/Fenron-dev/Quest-Log/server/internal/httpapi"
+	"github.com/Fenron-dev/Quest-Log/server/internal/itflow"
+	"github.com/Fenron-dev/Quest-Log/server/internal/itflowsync"
 	"github.com/Fenron-dev/Quest-Log/server/internal/store"
 )
 
@@ -175,8 +177,23 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 	}
 	logger.Info("database ready", "migrations_applied", n)
 
+	// A nil interface, not a nil *Service, when ITFlow is not configured.
+	var itflowAPI httpapi.ITFlow
+	if cfg.ITFlowEnabled() {
+		client, err := itflow.New(cfg.ITFlowURL, cfg.ITFlowAPIKey, nil)
+		if err != nil {
+			logger.Error("itflow configuration", "err", err)
+			return 2
+		}
+		svc := itflowsync.New(client, db, logger, cfg.ITFlowPoll, nil)
+		go svc.Run(ctx)
+		itflowAPI = svc
+		logger.Info("itflow sync enabled", "interval", cfg.ITFlowPoll.String())
+	}
+
 	handler := httpapi.New(httpapi.Options{
 		Auth:           auth.NewService(db, logger, nil),
+		ITFlow:         itflowAPI,
 		Logger:         logger,
 		TrustedProxies: cfg.TrustedProxies,
 		HSTS:           true,

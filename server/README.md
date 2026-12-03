@@ -60,6 +60,15 @@ Dazu `QUESTLOG_TLS_BY_PROXY=true`, `QUESTLOG_LISTEN=127.0.0.1:8080` und `QUESTLO
 - Anmeldeversuche und Anfragen sind pro Adresse begrenzt.
 - Logs enthalten keine Adressen, Namen, Tokens oder Anfrageinhalte; das Audit-Log nur Aktion, Zeit, Benutzer-ID und Ergebnis.
 
+## ITFlow
+
+Ist `ITFLOW_URL` gesetzt, liest der Server beim Start und danach alle `ITFLOW_POLL_INTERVAL` die Kunden und Tickets aus ITFlow und hält eine Kopie in der Datenbank. Gespeichert werden nur Nummer, Betreff, Status, Kunde und Datumsangaben, keine Tickettexte oder Kontakte. Die App liest nur diese Kopie.
+
+- Liefert ITFlow plötzlich keine Einträge mehr, behält der Server die vorhandene Kopie und meldet das Problem im Status.
+- Zeit bucht der Server als **interne** Antwort mit Arbeitszeit auf das Ticket. Kunden bekommen davon keine E-Mail.
+- Jede Buchung trägt eine ID der App. Wiederholt die App eine Buchung, etwa nach einem Verbindungsabbruch, bucht der Server nicht doppelt.
+- Der API-Schlüssel muss Kunden und Tickets lesen und Ticketantworten anlegen dürfen. ITFlow muss aktuell genug sein, dass es `ticket_replies/create` gibt. Das Prüfwerkzeug (siehe unten) zeigt beides an.
+
 ## API (Auszug)
 
 | Methode und Pfad | Zweck |
@@ -68,8 +77,13 @@ Dazu `QUESTLOG_TLS_BY_PROXY=true`, `QUESTLOG_LISTEN=127.0.0.1:8080` und `QUESTLO
 | `POST /api/v1/auth/refresh` | neues Token-Paar mit `refresh_token` |
 | `POST /api/v1/auth/logout` | Sitzung beenden |
 | `GET /api/v1/me` | angemeldeter Benutzer |
+| `GET /api/v1/itflow/status` | Stand der ITFlow-Synchronisierung |
+| `GET /api/v1/itflow/clients` | Kunden aus ITFlow |
+| `GET /api/v1/itflow/tickets` | offene Tickets; `client_id` und `include_closed=true` optional |
+| `POST /api/v1/itflow/sync` | Synchronisierung vorziehen (höchstens einmal pro Minute) |
+| `POST /api/v1/itflow/tickets/{id}/time` | Zeit buchen mit `booking_id` (UUID), `minutes`, `note` |
 
-Fehler kommen als `{"error": "<code>"}` ohne interne Details.
+Fehler kommen als `{"error": "<code>"}` ohne interne Details. Lehnt ITFlow eine Buchung ab, steht ITFlows Begründung zusätzlich in `message`.
 
 ## Entwicklung
 

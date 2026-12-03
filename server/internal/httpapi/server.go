@@ -24,7 +24,9 @@ type Authenticator interface {
 
 // Options configures the API.
 type Options struct {
-	Auth   Authenticator
+	Auth Authenticator
+	// ITFlow is nil when no ITFlow connection is configured.
+	ITFlow ITFlow
 	Logger *slog.Logger
 	// TrustedProxies are proxies whose X-Forwarded-For header is believed.
 	TrustedProxies []netip.Prefix
@@ -37,6 +39,7 @@ type Options struct {
 
 type server struct {
 	auth    Authenticator
+	itflow  ITFlow
 	log     *slog.Logger
 	proxies []netip.Prefix
 	hsts    bool
@@ -54,6 +57,7 @@ func New(o Options) http.Handler {
 	}
 	s := &server{
 		auth:       o.Auth,
+		itflow:     o.ITFlow,
 		log:        o.Logger,
 		proxies:    o.TrustedProxies,
 		hsts:       o.HSTS,
@@ -67,6 +71,7 @@ func New(o Options) http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/refresh", s.refresh)
 	mux.Handle("POST /api/v1/auth/logout", s.requireAuth(s.logout))
 	mux.Handle("GET /api/v1/me", s.requireAuth(s.me))
+	s.routeITFlow(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found")
 	})

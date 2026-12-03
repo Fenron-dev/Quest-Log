@@ -86,7 +86,7 @@ type Response struct {
 type rawResponse struct {
 	Success any              `json:"success"`
 	Message string           `json:"message"`
-	Count   int              `json:"count"`
+	Count   any              `json:"count"` // a number or, on writes, a string
 	Data    []map[string]any `json:"data"`
 }
 
@@ -100,6 +100,11 @@ func (c *Client) endpoint(module, function string) (string, error) {
 // Do sends a request without interpreting HTTP errors; Probe uses it to
 // tell missing endpoints from existing ones.
 func (c *Client) Do(ctx context.Context, method, module, function string, query url.Values) (*Response, error) {
+	return c.send(ctx, method, module, function, query, nil)
+}
+
+// send performs one call. fields go into the JSON body next to the key.
+func (c *Client) send(ctx context.Context, method, module, function string, query url.Values, fields map[string]any) (*Response, error) {
 	target, err := c.endpoint(module, function)
 	if err != nil {
 		return nil, err
@@ -111,7 +116,12 @@ func (c *Client) Do(ctx context.Context, method, module, function string, query 
 	// front of ITFlow drop the header; ITFlow then reads the body, which,
 	// unlike the URL, does not end up in access logs. ITFlow parses the body
 	// for GET as well.
-	payload, err := json.Marshal(map[string]string{"api_key": c.key})
+	body := make(map[string]any, len(fields)+1)
+	for k, v := range fields {
+		body[k] = v
+	}
+	body["api_key"] = c.key
+	payload, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
@@ -128,17 +138,17 @@ func (c *Client) Do(ctx context.Context, method, module, function string, query 
 		return nil, fmt.Errorf("itflow: request %s/%s failed: %w", module, function, unwrapURLError(err))
 	}
 	defer res.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(res.Body, maxBody))
+	raw, err := io.ReadAll(io.LimitReader(res.Body, maxBody))
 	if err != nil {
 		return nil, fmt.Errorf("itflow: reading %s/%s: %w", module, function, err)
 	}
 	out := &Response{Status: res.StatusCode}
-	var raw rawResponse
-	if len(strings.TrimSpace(string(body))) > 0 && json.Unmarshal(body, &raw) == nil {
-		out.Success = isTrue(raw.Success)
-		out.Message = raw.Message
-		out.Count = raw.Count
-		out.Data = raw.Data
+	var parsed rawResponse
+	if len(bytes.TrimSpace(raw)) > 0 && json.Unmarshal(raw, &parsed) == nil {
+		out.Success = isTrue(parsed.Success)
+		out.Message = parsed.Message
+		out.Count = int(toInt(parsed.Count))
+		out.Data = parsed.Data
 	}
 	return out, nil
 }
