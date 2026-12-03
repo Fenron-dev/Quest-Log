@@ -76,6 +76,7 @@ DerivedData/
 
 # ===== Go =====
 server/bin/
+server/dist/
 server/tmp/
 *.exe
 *.test

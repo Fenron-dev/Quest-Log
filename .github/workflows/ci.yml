@@ -60,6 +60,22 @@ jobs:
     defaults:
       run:
         working-directory: server
+    # Wegwerf-Datenbank nur für die Tests dieses Laufs, ohne Passwort und
+    # nur auf dem Runner erreichbar. Image per Digest festgelegt.
+    services:
+      postgres:
+        image: postgres@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71 # 18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      QUESTLOG_TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,13 +83,25 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: server/go.mod
-          # go.sum entsteht erst mit der ersten Abhängigkeit.
-          cache-dependency-path: server/go.mod
+          cache-dependency-path: server/go.sum
       - name: Formatierung
         run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
       - run: go vet ./...
       - run: go test -race ./...
-      - run: go build ./...
+      # Server-Programm für Linux (x86-64 und ARM64) zum Herunterladen unter
+      # Actions → Artifacts. Es enthält keine Zugangsdaten.
+      - name: Server bauen
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          for arch in amd64 arm64; do
+            GOOS=linux GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "dist/questlog-server-linux-$arch" ./cmd/questlog-server
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: questlog-server-linux
+          path: server/dist/
+          retention-days: 7
 
   app-checks:
     name: App prüfen
