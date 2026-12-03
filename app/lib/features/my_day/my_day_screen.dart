@@ -6,6 +6,7 @@ import '../../core/settings/view_settings.dart';
 import '../../core/ui/color_palette.dart';
 import '../../core/ui/empty_state.dart';
 import '../../core/ui/formatting.dart';
+import '../itflow/itflow_bookings_screen.dart';
 import '../now/now_day_header.dart';
 import '../routines/routine_widgets.dart';
 import '../tasks/appointment_sheet.dart';
@@ -136,6 +137,7 @@ class _MyDayScreenState extends ConsumerState<MyDayScreen> {
                       children: [
                         if (isToday) _ClockCard(summary: summary),
                         if (isToday) RoutineChips(today: today),
+                        if (isToday) const OpenBookingsTile(),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                           child: DayBar(

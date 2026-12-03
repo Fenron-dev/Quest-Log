@@ -223,7 +223,11 @@ void main() {
       );
     });
     await pumpTestApp(tester, db, secrets: secrets, transport: server);
-    await go(tester, '/itflow/bookings');
+    await tester.tap(navItem('Mein Tag'));
+    await settleAsync(tester);
+    await tester.tap(find.text('1 Buchung für ITFlow offen'));
+    await settleAsync(tester);
+    expect(find.text('Zeit an ITFlow buchen'), findsOneWidget);
 
     server.loseNextAnswer = true;
     await tester.tap(find.text('Buchen'));
@@ -246,6 +250,11 @@ void main() {
     expect(server.booked, hasLength(1));
     expect(server.bookings, hasLength(2));
     expect(find.text('Keine offene Zeit mit ITFlow-Ticket.'), findsOneWidget);
+
+    // Back in Mein Tag the hint is gone.
+    await tester.tap(find.byType(BackButton));
+    await settleAsync(tester);
+    expect(find.text('1 Buchung für ITFlow offen'), findsNothing);
 
     await closeTestApp(tester, db);
   });

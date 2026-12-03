@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/settings/time_settings.dart';
@@ -17,6 +18,30 @@ const itflowBookingsRoute = '/itflow/bookings';
 String _aeText(int minutes, int aeMinutes) {
   final ae = minutes / aeMinutes;
   return ae == ae.roundToDouble() ? '${ae.toInt()}' : ae.toStringAsFixed(1);
+}
+
+/// Says how much time waits for ITFlow; leads to the bookings. Shows
+/// nothing when signed out or when nothing is open.
+class OpenBookingsTile extends ConsumerWidget {
+  const OpenBookingsTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final signedIn = ref.watch(connectionProvider).value?.signedIn ?? false;
+    if (!signedIn) return const SizedBox.shrink();
+    final open = ref.watch(openBookingsProvider).value?.length ?? 0;
+    if (open == 0) return const SizedBox.shrink();
+    return ListTile(
+      leading: const Icon(Icons.more_time),
+      title: Text(
+        open == 1
+            ? '1 Buchung für ITFlow offen'
+            : '$open Buchungen für ITFlow offen',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(itflowBookingsRoute),
+    );
+  }
 }
 
 /// Recorded time with an ITFlow ticket that is not booked yet, per ticket

@@ -162,6 +162,12 @@ class _EntryEditSheetState extends ConsumerState<_EntryEditSheet> {
                 FilledButton(onPressed: _save, child: const Text('Speichern')),
               ],
             ),
+            if (widget.view.entry.syncedToItflow)
+              Text(
+                'Schon an ITFlow gebucht. Änderungen hier ändern die Buchung '
+                'in ITFlow nicht.',
+                style: textTheme.bodySmall,
+              ),
             const SizedBox(height: 12),
             Row(
               children: [
