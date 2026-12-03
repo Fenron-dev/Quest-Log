@@ -223,7 +223,7 @@ void main() {
       );
     });
     await pumpTestApp(tester, db, secrets: secrets, transport: server);
-    await tester.tap(navItem('Mein Tag'));
+    await tester.tap(find.text('Mein Tag'));
     await settleAsync(tester);
     await tester.tap(find.text('1 Buchung für ITFlow offen'));
     await settleAsync(tester);
