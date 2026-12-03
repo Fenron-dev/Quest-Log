@@ -3,8 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/database/database_provider.dart';
 import '../../core/ui/formatting.dart';
+import '../customers/data/customers_repository.dart';
 import '../itflow/itflow_api.dart';
+import '../itflow/itflow_bookings.dart';
+import '../itflow/itflow_bookings_screen.dart';
+import '../itflow/itflow_links.dart';
 import '../itflow/itflow_tickets_screen.dart';
 import '../time/gap_fill_sheet.dart' show formatTime;
 import 'connection_state.dart';
@@ -132,12 +137,79 @@ class _ItflowTiles extends ConsumerWidget {
     }
   }
 
+  /// Creates local customers for ITFlow clients that have none and links
+  /// customers with the same name, after asking.
+  Future<void> _importClients(BuildContext context, WidgetRef ref) async {
+    final ClientImportPlan plan;
+    try {
+      final clients = await ref.read(itflowApiProvider).clients();
+      final customers = await ref
+          .read(customersRepositoryProvider)
+          .watchCustomers()
+          .first;
+      plan = planClientImport(customers, clients);
+    } catch (e) {
+      if (context.mounted) _snack(context, apiErrorText(e));
+      return;
+    }
+    if (!context.mounted) return;
+    if (plan.isEmpty) {
+      _snack(context, 'Alle ITFlow-Kunden sind schon da.');
+      return;
+    }
+    String names(Iterable<String> all) {
+      final list = all.toList();
+      return list.length <= 8
+          ? list.join(', ')
+          : '${list.take(8).join(', ')} und ${list.length - 8} weitere';
+    }
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Kunden aus ITFlow übernehmen?'),
+        content: SingleChildScrollView(
+          child: Text(
+            [
+              if (plan.create.isNotEmpty)
+                'Neu anlegen (${plan.create.length}): '
+                    '${names(plan.create.map((c) => c.name))}',
+              if (plan.link.isNotEmpty)
+                'Mit ITFlow verknüpfen (${plan.link.length}): '
+                    '${names(plan.link.map((l) => l.$1.name))}',
+            ].join('\n\n'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Übernehmen'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await applyClientImport(ref.read(databaseProvider), plan);
+    if (!context.mounted) return;
+    _snack(
+      context,
+      '${plan.create.length} angelegt, ${plan.link.length} verknüpft.',
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final status = ref.watch(itflowStatusProvider);
     final s = status.value;
     final configured = s != null && s.configured;
+    final open = configured
+        ? ref.watch(openBookingsProvider).value?.length
+        : null;
 
     final List<Widget> lines;
     if (status.hasError) {
@@ -181,7 +253,7 @@ class _ItflowTiles extends ConsumerWidget {
             onPressed: configured ? () => _sync(context, ref) : null,
           ),
         ),
-        if (configured)
+        if (configured) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.confirmation_number_outlined),
@@ -190,6 +262,27 @@ class _ItflowTiles extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(itflowTicketsRoute),
           ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.more_time),
+            title: const Text('Zeit an ITFlow buchen'),
+            subtitle: Text(switch (open) {
+              null => 'Erfasste Zeit je Ticket und Tag',
+              0 => 'Nichts offen',
+              1 => '1 Buchung offen',
+              final n => '$n Buchungen offen',
+            }),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(itflowBookingsRoute),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.group_add_outlined),
+            title: const Text('Kunden aus ITFlow übernehmen'),
+            subtitle: const Text('Fehlende anlegen, gleichnamige verknüpfen'),
+            onTap: () => _importClients(context, ref),
+          ),
+        ],
       ],
     );
   }
