@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
@@ -374,10 +374,28 @@ final itflowBookingsProvider = Provider<ItflowBookings>(
 // A local database error would only repeat.
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// Unbooked time with an ITFlow ticket, per ticket and day.
+/// Counts changes to the data the open bookings are made of.
+final _bookingInputsProvider = StreamProvider.autoDispose<int>((ref) {
+  final db = ref.watch(databaseProvider);
+  var changes = 0;
+  return db
+      .tableUpdates(
+        TableUpdateQuery.onAllTables([
+          db.timeEntries,
+          db.tasks,
+          db.templates,
+          db.appSettings,
+        ]),
+      )
+      .map((_) => ++changes);
+}, retry: _noRetry);
+
+/// Unbooked time with an ITFlow ticket, per ticket and day. Follows
+/// changes to entries, tasks and noted attempts.
 final openBookingsProvider = FutureProvider.autoDispose<List<BookingGroup>>((
   ref,
 ) {
+  ref.watch(_bookingInputsProvider);
   final settings = ref.watch(currentTimeSettingsProvider);
   return ref
       .watch(itflowBookingsProvider)
